@@ -49,6 +49,13 @@ final class SharedStringWriter
             if ($characterCount > 65535) {
                 throw new \InvalidArgumentException('XLS shared string exceeds 65535 characters.');
             }
+            // The 3-byte string header (cch + grbit) must never be split
+            // across a SST/CONTINUE record boundary: start a fresh segment
+            // when less than header + 1 data byte would fit.
+            $last = count($segments) - 1;
+            if (8224 - strlen($segments[$last]) <= 3) {
+                $segments[] = '';
+            }
             $this->appendBytes($segments, pack('vC', $characterCount, 0x01));
             $remaining = $encoded;
             while ($remaining !== '') {
